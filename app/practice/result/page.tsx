@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ChevronLeft, RotateCcw } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { ExplanationCard } from "@/components/ExplanationCard";
 import { Question } from "@/types";
 
@@ -46,34 +48,35 @@ function ResultContent() {
       className="space-y-6"
     >
       {/* Question recap */}
-      <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <Card className="mb-2">
         <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
           Question
         </p>
-        <p className="mt-2 text-base text-zinc-800 dark:text-zinc-100">
+        <p className="mt-2 text-base text-zinc-800">
           {question.question}
         </p>
-      </div>
+      </Card>
 
       {/* Explanation */}
       <ExplanationCard question={question} selectedAnswer={selected} />
 
       {/* Actions */}
       <div className="flex gap-3">
-        <button
+        <Button
           onClick={() => router.push("/practice")}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow transition hover:bg-blue-700"
+          className="flex-1 flex items-center justify-center gap-2"
         >
           <RotateCcw className="h-4 w-4" />
           Next Question
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() => router.push("/")}
-          className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+          variant="outline"
+          className="flex items-center gap-1"
         >
           <ChevronLeft className="h-4 w-4" />
           Dashboard
-        </button>
+        </Button>
       </div>
     </motion.div>
   );

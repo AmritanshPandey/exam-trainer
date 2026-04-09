@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { RefreshCw, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { QuestionCard } from "@/components/QuestionCard";
 import { OptionsList } from "@/components/OptionsList";
 import { Timer } from "@/components/Timer";
+import { ProgressBar } from "@/components/ProgressBar";
 import { Question, TopicSkill } from "@/types";
 import { selectNextQuestion } from "@/lib/adaptiveEngine";
 
@@ -14,7 +17,9 @@ export default function PracticePage() {
   const router = useRouter();
   const [question, setQuestion] = useState<Question | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingProgress, setLoadingProgress] = useState(8);
   const [error, setError] = useState<string | null>(null);
   const [timerRunning, setTimerRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -22,8 +27,10 @@ export default function PracticePage() {
 
   const loadQuestion = useCallback(async () => {
     setLoading(true);
+    setLoadingProgress(8);
     setError(null);
     setSelected(null);
+    setRevealed(false);
     elapsedRef.current = 0;
 
     try {
@@ -47,6 +54,7 @@ export default function PracticePage() {
       const q: Question = await res.json();
       // Assign a temporary client-side ID if missing — avoid mutating the original
       const questionWithId: Question = q.id ? q : { ...q, id: `q_${Date.now()}` };
+      setLoadingProgress(100);
       setQuestion(questionWithId);
       setTimerRunning(true);
     } catch (err) {
@@ -60,13 +68,33 @@ export default function PracticePage() {
     loadQuestion();
   }, [loadQuestion]);
 
+  useEffect(() => {
+    if (!loading) return;
+
+    const id = window.setInterval(() => {
+      setLoadingProgress((prev) => {
+        if (prev >= 92) return prev;
+        const delta = prev < 60 ? 7 : 3;
+        return Math.min(92, prev + delta);
+      });
+    }, 220);
+
+    return () => window.clearInterval(id);
+  }, [loading]);
+
   const handleSelect = (option: string) => {
     if (selected || submitting) return;
     setSelected(option);
     setTimerRunning(false);
   };
 
-  const handleSubmit = async () => {
+  const handleReveal = () => {
+    if (!question || !selected) return;
+    setRevealed(true);
+    setTimerRunning(false);
+  };
+
+  const handleContinue = async () => {
     if (!question || !selected) return;
     setSubmitting(true);
 
@@ -89,7 +117,6 @@ export default function PracticePage() {
       // Non-blocking — proceed to result even if submit fails
     }
 
-    // Navigate to result page with question data
     const params = new URLSearchParams({
       question: JSON.stringify(question),
       selected,
@@ -120,15 +147,15 @@ export default function PracticePage() {
         </div>
 
         {loading && (
-          <div className="flex flex-col items-center justify-center py-24 text-zinc-400">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-            >
-              <RefreshCw className="h-8 w-8" />
-            </motion.div>
-            <p className="mt-4 text-sm">Generating your question…</p>
-          </div>
+          <Card>
+            <p className="mb-3 text-sm font-medium text-zinc-600">
+              Generating your question...
+            </p>
+            <ProgressBar value={loadingProgress} color="blue" />
+            <p className="mt-2 text-xs text-zinc-400">
+              Building adaptive question based on your skill profile
+            </p>
+          </Card>
         )}
 
         {error && (
@@ -154,24 +181,53 @@ export default function PracticePage() {
             <OptionsList
               options={question.options}
               selected={selected}
+              correct={revealed ? question.correctAnswer : null}
               onSelect={handleSelect}
               disabled={!!selected}
             />
 
-            <div className="mt-6 flex gap-3">
-              <button
-                onClick={handleSubmit}
-                disabled={!selected || submitting}
-                className="flex-1 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            {revealed && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={`mt-4 rounded-xl px-4 py-3 text-sm font-medium ${
+                  selected === question.correctAnswer
+                    ? "bg-green-50 text-green-800"
+                    : "bg-red-50 text-red-800"
+                }`}
               >
-                {submitting ? "Submitting…" : "Submit Answer"}
-              </button>
-              <button
+                {selected === question.correctAnswer
+                  ? "Correct! The answer is " + question.correctAnswer
+                  : `Incorrect. The correct answer is ${question.correctAnswer}`}
+              </motion.div>
+            )}
+
+            <div className="mt-6 flex gap-3">
+              {!revealed ? (
+                <Button
+                  onClick={handleReveal}
+                  disabled={!selected}
+                  className="flex-1"
+                >
+                  Submit Answer
+                </Button>
+              ) : (
+                <Button
+                  onClick={handleContinue}
+                  disabled={submitting}
+                  className="flex-1"
+                >
+                  {submitting ? "Loading…" : "See Full Explanation"}
+                </Button>
+              )}
+              <Button
                 onClick={loadQuestion}
-                className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                disabled={submitting}
+                variant="outline"
+                className=""
               >
                 Skip
-              </button>
+              </Button>
             </div>
           </motion.div>
         )}

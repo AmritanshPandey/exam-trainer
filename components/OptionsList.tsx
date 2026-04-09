@@ -2,6 +2,8 @@
 
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { IconCircleCheckFilled, IconCircleXFilled } from "@tabler/icons-react";
 
 interface OptionsListProps {
   options: string[];
@@ -32,28 +34,37 @@ export function OptionsList({
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: idx * 0.06 }}
           >
-            <button
+            <Button
               type="button"
+              variant={
+                isCorrect
+                  ? "outline"
+                  : isWrong
+                  ? "danger"
+                  : isSelected
+                  ? "outline"
+                  : "outline"
+              }
               disabled={disabled}
               onClick={() => onSelect(option)}
               className={cn(
-                "w-full rounded-xl border px-4 py-3 text-left text-sm transition-all",
-                "hover:border-blue-400 hover:bg-blue-50 dark:hover:border-blue-600 dark:hover:bg-blue-900/20",
-                isSelected &&
-                  !correct &&
-                  "border-blue-500 bg-blue-50 font-medium dark:border-blue-500 dark:bg-blue-900/30",
+                "w-full flex items-center gap-2 justify-start px-4 py-3 text-left text-sm border transition-all",
                 isCorrect &&
-                  "border-green-500 bg-green-50 font-medium text-green-800 dark:border-green-500 dark:bg-green-900/30 dark:text-green-200",
+                  "border-green-500 bg-green-50 font-medium text-green-800",
                 isWrong &&
-                  "border-red-400 bg-red-50 text-red-800 dark:border-red-500 dark:bg-red-900/30 dark:text-red-200",
-                !isSelected &&
-                  !isCorrect &&
-                  "border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900",
+                  "border-red-400 bg-red-50 text-red-800",
+                isSelected && !correct && "border-blue-500 bg-blue-50 font-medium",
+                !isSelected && !isCorrect && !isWrong && "border-zinc-200 bg-white",
                 disabled && "cursor-default"
               )}
             >
+              {isCorrect ? (
+                <IconCircleCheckFilled size={20} className="text-green-500" />
+              ) : isWrong ? (
+                <IconCircleXFilled size={20} className="text-red-400" />
+              ) : null}
               {option}
-            </button>
+            </Button>
           </motion.li>
         );
       })}
